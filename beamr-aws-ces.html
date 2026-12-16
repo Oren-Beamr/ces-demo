@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beamr × AWS | Automotive Data Savings Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#2B60E4;
+  --blue-deep:#1F4BC0;
+  --blue-soft:#E8EFFC;
+  --ink:#1a1a1a;
+  --muted:#555555;
+  --line:#D8DEE9;
+  --white:#ffffff;
+  --blue-dark:#143A9B;
+  --orange:#E87A2E;
+  --aws-squid:#232F3E;
+  --aws-smile:#FF9900;
+  --aws-compute:#ED7100;
+  --aws-storage:#7AA116;
+  --aws-app:#E7157B;
+  --aws-analytics:#8C4FFF;
+  --aws-iot:#7AA116;
+  --shadow:0 14px 40px rgba(20,48,120,.18);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--blue);
+  color:var(--white);
+  font:15px/1.5 Poppins,system-ui,sans-serif;
+}
+main{max-width:1250px;margin:auto;padding:34px 30px 48px}
+.hero-head{text-align:center;margin:0 0 8px}
+h1{font-size:40px;line-height:1.1;margin:8px 0 0;font-weight:800;letter-spacing:-.02em}
+h2{font-size:22px;margin:0;font-weight:700}
+.muted,small{color:rgba(255,255,255,.82)}
+.panel{
+  margin:22px 0 0;
+  border:0;
+  background:transparent;
+}
+.panel>summary{
+  list-style:none;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 0;
+  user-select:none;
+  color:var(--white);
+}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary .panel-chevron{
+  flex-shrink:0;
+  width:32px;height:32px;border-radius:6px;
+  display:grid;place-items:center;
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.3);
+  transition:transform .2s,background .15s;
+}
+.panel>summary .panel-chevron svg{display:block}
+.panel[open]>summary .panel-chevron{transform:rotate(180deg);background:rgba(255,255,255,.22)}
+.panel>summary:hover .panel-chevron{background:rgba(255,255,255,.24)}
+.panel-body{padding:4px 0 8px}
+.panel-lede{margin:0 0 12px;color:rgba(255,255,255,.82);font-size:14px}
+.brand{
+  font-size:36px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--white);
+}
+.brand .sep{opacity:.55;margin:0 .35em;font-weight:500}
+.brand .aws{color:var(--aws-smile)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.field{
+  background:var(--white);
+  border:1px solid transparent;
+  border-radius:8px;
+  padding:16px;
+  color:var(--ink);
+  box-shadow:var(--shadow);
+}
+#inputs .field{display:flex;flex-direction:column;min-height:118px}
+#inputs .field label{flex:1 1 auto;margin-bottom:10px}
+#inputs .field input{margin-top:auto}
+.s3-with-portrait{display:flex;align-items:center;gap:12px;grid-column:span 2;min-width:0}
+.s3-with-portrait .field{flex:1 1 auto;min-width:160px}
+.s3-portrait{
+  flex:0 0 auto;height:118px;aspect-ratio:1.78;
+  border-radius:8px;overflow:hidden;box-shadow:var(--shadow);background:#101828;
+}
+.s3-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+label{display:block;font-size:13px;color:var(--blue);font-weight:600;margin-bottom:6px}
+input{
+  width:100%;
+  background:var(--blue-soft);
+  border:1px solid #c5d4f5;
+  color:var(--ink);
+  border-radius:6px;
+  padding:10px 12px;
+  font:inherit;
+  font-weight:600;
+}
+button{
+  background:rgba(255,255,255,.14);
+  border:1px solid rgba(255,255,255,.35);
+  color:var(--white);
+  border-radius:6px;
+  padding:10px 16px;
+  cursor:pointer;
+  font:inherit;
+  font-weight:600;
+}
+button:hover{background:rgba(255,255,255,.24)}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+table{width:100%;border-collapse:collapse;background:var(--white);border-radius:8px;overflow:hidden;box-shadow:var(--shadow);color:var(--ink)}
+th,td{text-align:right;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:700}
+th{color:var(--blue);font-weight:800}
+td{color:var(--ink);font-weight:700}
+th:first-child,td:first-child{text-align:left;font-weight:800}
+.tablewrap{overflow:auto;border-radius:8px}
+#comparison{table-layout:fixed;width:100%}
+#comparison col.metric{width:28%}
+#comparison col.scenario{width:24%}
+#comparison th:not(:first-child),
+#comparison td:not(:first-child){text-align:center}
+#comparison tbody td,#comparison thead th{font-size:15px}
+.stream-no{color:#E23B3B;font-weight:800}
+.stream-yes{color:#1F8A4C;font-weight:800}
+footer{
+  margin-top:28px;
+  border-top:1px solid rgba(255,255,255,.25);
+  padding-top:16px;
+  font-size:12px;
+  color:rgba(255,255,255,.78);
+  line-height:1.55;
+}
+
+.assumptions{
+  margin:18px 0 8px;padding:20px;border-radius:8px;
+  background:var(--white);color:var(--ink);box-shadow:var(--shadow);
+}
+.assumptions-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.assumptions-head h3{margin:0;font-size:18px;color:var(--blue);font-weight:700}
+.assumptions .muted{color:var(--muted)}
+.assumptions-badge{
+  font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--white);background:var(--blue);border-radius:6px;padding:6px 11px;white-space:nowrap;
+}
+.assumptions .field{background:var(--blue-soft);box-shadow:none;border:1px solid #d5e0f8}
+.assumptions input{background:var(--white);border-color:#b9c9ef}
+
+.pipeline-wrap{
+  background:var(--white);color:var(--ink);border-radius:8px;
+  padding:20px;margin-top:10px;box-shadow:var(--shadow);
+}
+.pipeline-hint{margin:0 0 14px;color:var(--muted);font-size:14px}
+.pipeline-hint b{color:var(--blue)}
+.toolbox{
+  display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:stretch;
+  width:100%;margin-bottom:18px;
+}
+.chip{
+  display:flex;align-items:center;gap:12px;
+  flex:0 1 280px;max-width:300px;padding:14px 16px;
+  border-radius:8px;border:2px dashed #9db4ef;
+  background:var(--blue-soft);cursor:grab;user-select:none;
+  transition:transform .15s,box-shadow .15s,border-color .15s,opacity .15s;
+  color:var(--ink);box-shadow:0 6px 18px rgba(31,75,192,.1);
+  position:relative;
+}
+.chip:not(.selected):not(.dragging){animation:chip-nudge 2.4s ease-in-out infinite}
+.chip:not(.selected)::after{
+  content:"Drag to a stage";
+  position:absolute;right:10px;top:-9px;
+  font-size:10px;font-weight:700;letter-spacing:.02em;
+  color:var(--white);background:var(--blue);
+  border-radius:4px;padding:2px 7px;
+  opacity:.9;pointer-events:none;
+}
+.chip-lossy:not(.selected)::after{background:var(--blue-dark)}
+@keyframes chip-nudge{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-4px)}
+}
+.chip:active{cursor:grabbing;animation:none}
+.chip.dragging{opacity:.45;transform:scale(.98);animation:none}
+.chip.selected{border-style:solid;box-shadow:0 8px 20px rgba(31,75,192,.18);transform:none;animation:none}
+.chip.selected::after{display:none}
+.chip.chip-lossless.selected{outline:2px solid rgba(43,96,228,.25)}
+.chip.chip-lossy.selected{outline:2px solid rgba(20,58,155,.25)}
+.chip-lossless{border-color:var(--blue)}
+.chip-lossy{border-color:var(--blue-dark)}
+.chip-icon{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;flex-shrink:0}
+.chip-lossless .chip-icon{background:var(--blue);color:var(--white)}
+.chip-lossy .chip-icon{background:var(--blue-dark);color:var(--white)}
+.chip strong{display:block;font-size:15px;font-weight:800;color:var(--blue);line-height:1.2}
+.chip-lossy strong{color:var(--blue-dark)}
+.chip small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.chip-remove{
+  margin-left:auto;border:0;background:#d9e3f8;color:var(--blue);
+  width:28px;height:28px;border-radius:6px;padding:0;line-height:1;font-size:18px;display:none;
+}
+.chip.selected .chip-remove{display:inline-grid;place-items:center;cursor:pointer}
+.chip.selected .chip-remove:hover{background:#c5d4f5}
+.slot-switch{
+  border:0;background:transparent;color:var(--blue);font:inherit;font-size:12px;font-weight:700;
+  text-decoration:underline;cursor:pointer;padding:0;
+}
+.slot-clear{
+  border:0;background:rgba(35,47,62,.08);color:var(--ink);
+  width:22px;height:22px;border-radius:4px;padding:0;line-height:1;
+  font-size:15px;font-weight:700;cursor:pointer;display:inline-grid;place-items:center;
+}
+.slot-clear:hover{background:rgba(35,47,62,.16)}
+
+.pipeline{display:flex;align-items:stretch;gap:8px;overflow:auto;padding-bottom:6px}
+.pipe-node{
+  flex:1 1 150px;min-width:140px;
+  background:var(--blue-soft);border:2px solid #c9d7f5;border-radius:8px;
+  padding:14px 12px 12px;text-align:center;
+  transition:border-color .2s,box-shadow .2s,background .2s,transform .2s;
+  position:relative;
+}
+.pipe-node.drop-target{border-style:dashed;border-color:#7f9fe8}
+.pipe-node.drag-over{
+  border-color:var(--blue);box-shadow:0 0 0 3px rgba(43,96,228,.18);
+  background:#dce6fb;transform:translateY(-2px);
+}
+.pipe-node.active-lossless{border-color:var(--blue);border-style:solid;background:#d9e5ff}
+.pipe-node.active-lossy{border-color:var(--blue-dark);border-style:solid;background:#d4dff8}
+.pipe-svg{width:56px;height:56px;margin:0 auto 8px;display:block}
+.pipe-title{font-size:13px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.pipe-value{font-size:22px;font-weight:800;color:var(--blue);overflow-wrap:anywhere;line-height:1.15}
+.pipe-sub{font-size:12px;color:var(--muted);margin-top:4px;min-height:1.3em}
+.pipe-slot{
+  margin-top:10px;min-height:34px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
+  font-size:12px;color:#6b7c9c;
+}
+.pipe-node.drop-target .pipe-slot{
+  border:1px dashed #9db4ef;background:rgba(255,255,255,.65);padding:6px 8px;
+}
+.pipe-slot .tag{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 8px;border-radius:4px;font-weight:700;color:var(--white);
+}
+.tag-lossless{background:var(--blue)}
+.tag-lossy{background:var(--blue-dark)}
+.pipe-arrow{align-self:center;flex:0 0 auto;color:var(--blue);font-size:22px;padding:0 2px}
+.pipe-arrow span{
+  display:inline-block;
+  animation:pipe-nudge 1.8s ease-in-out infinite;
+}
+.pipe-arrow:nth-child(4) span{animation-delay:.2s}
+.pipe-arrow:nth-child(6) span{animation-delay:.4s}
+@keyframes pipe-nudge{
+  0%,100%{transform:translateX(0);opacity:.45}
+  50%{transform:translateX(5px);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+  .pipe-arrow span{animation:none;opacity:1}
+}
+.tip-hint{
+  display:inline-block;margin-left:6px;font-size:10px;font-weight:700;
+  color:#FF9900;background:#232F3E;border-radius:4px;padding:2px 7px;vertical-align:middle;
+}
+
+.pipe-node.has-tip,.kpi.has-tip{cursor:help}
+.pipe-node.has-tip:hover,.pipe-node.has-tip.tip-active,
+.kpi.has-tip:hover,.kpi.has-tip.tip-active{
+  border-color:var(--aws-smile);
+  box-shadow:0 8px 22px rgba(255,153,0,.2);
+}
+.pipe-node.has-tip .aws-tip,.kpi.has-tip .aws-tip{display:none}
+
+/* AWS Architecture-style floating tip */
+#aws-tip-float{
+  display:none;position:fixed;width:min(320px,90vw);
+  background:var(--white);color:var(--ink);
+  border:1px solid #d5dbe3;border-radius:4px;
+  box-shadow:0 8px 24px rgba(35,47,62,.28);
+  z-index:9999;overflow:hidden;font-family:Amazon Ember,Poppins,system-ui,sans-serif;
+}
+#aws-tip-float.is-open{display:block}
+#aws-tip-float .tip-head{
+  background:var(--aws-squid);color:#fff;padding:10px 12px;
+  display:flex;align-items:center;gap:10px;
+}
+#aws-tip-float .tip-head .aws-mark{
+  width:28px;height:28px;flex-shrink:0;
+}
+#aws-tip-float .tip-kicker{
+  font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--aws-smile);margin:0 0 2px;
+}
+#aws-tip-float .tip-title{font-size:14px;font-weight:700;margin:0;color:#fff}
+#aws-tip-float .tip-body{padding:10px}
+#aws-tip-float .svc-row{
+  display:flex;gap:10px;align-items:flex-start;
+  padding:8px;border-radius:4px;margin-bottom:6px;
+  background:#f7f8fa;border:1px solid #e5e9ef;
+}
+#aws-tip-float .svc-row:last-child{margin-bottom:0}
+#aws-tip-float .svc-ico{
+  width:40px;height:40px;flex-shrink:0;border-radius:4px;
+  display:grid;place-items:center;
+}
+#aws-tip-float .svc-ico svg{width:28px;height:28px;display:block}
+#aws-tip-float .svc-name{
+  display:block;font-size:13px;font-weight:700;color:#161e2d;text-decoration:none;
+}
+#aws-tip-float a.svc-name:hover{color:var(--aws-smile)}
+#aws-tip-float .svc-role{display:block;font-size:11px;color:#545b64;margin-top:2px;line-height:1.35}
+
+.kpi-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:10px;margin-top:16px;
+}
+.kpi{
+  background:var(--blue-soft);border:1px solid #d0dbf4;border-radius:8px;
+  padding:14px;position:relative;
+}
+.kpi .svc{
+  font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--blue-dark);margin-bottom:6px;
+}
+.kpi .val{font-size:20px;font-weight:800;color:var(--blue);line-height:1.2}
+.kpi .sub{font-size:12px;color:var(--muted);margin-top:4px}
+.kpi.compare{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.kpi.compare span{
+  background:var(--white);border-radius:6px;padding:6px 8px;font-size:12px;font-weight:700;color:var(--ink);
+}
+.kpi.compare b{color:var(--blue);display:block;font-size:14px}
+
+.contact-card{
+  margin:14px 0 10px;padding:12px 14px;border-radius:8px;
+  background:var(--white);color:var(--ink);box-shadow:var(--shadow);
+}
+.contact-card h3{margin:0 0 2px;font-size:15px;color:var(--blue);font-weight:700}
+.contact-card .muted{color:var(--muted);margin-bottom:8px;font-size:12px}
+.contact-card .field{background:var(--blue-soft);box-shadow:none;border:1px solid #d5e0f8;padding:10px}
+.contact-card label{font-size:12px;margin-bottom:4px}
+.contact-card input[type="text"],
+.contact-card input[type="email"]{background:var(--white);border-color:#b9c9ef;font-weight:600;padding:7px 10px;font-size:13px}
+.contact-card .grid{gap:8px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.section-actions{margin:8px 0 0}
+.section-actions button{
+  background:var(--white);color:var(--blue);border-color:transparent;
+  padding:7px 12px;font-size:13px;border-radius:6px;
+}
+.section-actions button:hover{background:#edf2ff}
+
+@media(max-width:900px){
+  .pipeline{flex-direction:column;align-items:stretch}
+  .pipe-arrow{transform:rotate(90deg);text-align:center;padding:4px 0}
+  .pipe-node{min-width:0}
+}
+@media(max-width:650px){
+  main{padding:18px 14px 36px}
+  h1{font-size:28px}
+}
+@media print{
+  body{background:white;color:#111}
+  main{padding:0}
+  .field,.pipe-node,.assumptions,.pipeline-wrap,.kpi,table{background:white;color:#111;box-shadow:none;break-inside:avoid}
+  input{background:white;color:#111}
+  .buttons,.toolbox,#aws-tip-float,.panel-chevron{display:none!important}
+  .muted,small,label,footer,.pipe-sub,.pipe-title,.panel-lede{color:#444}
+  .pipe-value,h2,.brand,.panel>summary{color:#1F4BC0}
+  .brand .aws{color:#FF9900}
+  .panel{margin:12px 0}
+  .panel>summary{cursor:default;color:#1F4BC0}
+}
+</style>
+<main>
+  <header class="hero-head">
+    <div class="brand">Beamr <span class="sep">|</span> <span class="aws">AWS</span></div>
+    <h1>Automotive Data Savings Simulator</h1>
+  </header>
+
+  <details class="panel" open>
+    <summary>
+      <h2>Configure your fleet</h2>
+      <span class="panel-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></span>
+    </summary>
+    <div class="panel-body">
+  <div class="buttons">
+    <button data-preset="vehicle">Test vehicle</button>
+    <button data-preset="test">Test fleet</button>
+    <button data-preset="large">Large-scale fleet</button>
+    <button id="reset">Reset</button>
+  </div>
+  <div class="grid" id="inputs"></div>
+
+  <section class="assumptions" aria-labelledby="assumptions-title">
+    <div class="assumptions-head">
+      <div>
+        <h3 id="assumptions-title">Compression assumptions and retention</h3>
+        <div class="muted" style="margin-top:4px;font-size:13px">These percentages drive the savings shown in Follow the data.</div>
+      </div>
+      <div class="assumptions-badge">Editable · Live</div>
+    </div>
+    <div class="grid" id="advanced"></div>
+  </section>
+    </div>
+  </details>
+
+  <details class="panel" open>
+    <summary>
+      <h2>Follow the data</h2>
+      <span class="panel-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></span>
+    </summary>
+    <div class="panel-body">
+  <p class="panel-lede">Volumes per vehicle per recording day · hover a stage for AWS services</p>
+  <div class="pipeline-wrap" id="pipeline-wrap">
+    <p class="pipeline-hint">Drop <b>Lossless</b> or <b>Lossy</b> on the <b>data logger</b>, <b>upload station</b>, or <b>S3</b>. Size reduces from that stage onward. <b>Hover</b> a box for AWS tools.</p>
+    <div class="toolbox" id="toolbox">
+      <div class="chip chip-lossless" id="chip-lossless" draggable="true" data-comp="lossless" role="button" tabindex="0" title="Drag lossless onto logger, upload, or S3">
+        <div class="chip-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>
+        </div>
+        <div>
+          <strong>Lossless compression</strong>
+          <small id="chip-lossless-label">50% smaller</small>
+        </div>
+        <button type="button" class="chip-remove" data-remove="lossless" aria-label="Clear all lossless">×</button>
+      </div>
+      <div class="chip chip-lossy" id="chip-lossy" draggable="true" data-comp="lossy" role="button" tabindex="0" title="Drag lossy onto logger, upload, or S3">
+        <div class="chip-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3v18M5 10l7-7 7 7M5 14l7 7 7-7"/></svg>
+        </div>
+        <div>
+          <strong>Lossy compression</strong>
+          <small id="chip-lossy-label">90% smaller</small>
+        </div>
+        <button type="button" class="chip-remove" data-remove="lossy" aria-label="Clear all lossy">×</button>
+      </div>
+    </div>
+
+    <div class="pipeline" id="pipeline">
+      <div class="pipe-node has-tip" id="node-vehicle" tabindex="0">
+        <div class="aws-tip" data-title="Fleet / edge" data-services='[{"id":"greengrass","name":"AWS IoT Greengrass","href":"https://aws.amazon.com/greengrass/","role":"Edge runtime connecting vehicles to AWS"}]'></div>
+        <svg class="pipe-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="6" y="28" width="52" height="18" rx="4" fill="#2B60E4" stroke="#1F4BC0" stroke-width="2"/>
+          <path d="M14 28l6-10h24l6 10" fill="#4C7CF0" stroke="#1F4BC0" stroke-width="2"/>
+          <circle cx="18" cy="46" r="5" fill="#ffffff" stroke="#FF9900" stroke-width="2"/>
+          <circle cx="46" cy="46" r="5" fill="#ffffff" stroke="#FF9900" stroke-width="2"/>
+          <rect x="22" y="20" width="8" height="5" rx="1" fill="#ffffff"/>
+          <rect x="34" y="20" width="8" height="5" rx="1" fill="#ffffff"/>
+        </svg>
+        <div class="pipe-title">Vehicle <span class="tip-hint">AWS</span></div>
+        <div class="pipe-value" id="val-vehicle">—</div>
+        <div class="pipe-sub">Cameras · source bitrate</div>
+      </div>
+      <div class="pipe-arrow" aria-hidden="true"><span>➜</span></div>
+      <div class="pipe-node drop-target has-tip" id="node-logger" data-stage="logger" tabindex="0">
+        <div class="aws-tip" data-title="Beamr on the logger" data-services='[{"id":"beamr","name":"Beamr compression","href":"","role":"Lossless / lossy on NVIDIA DRIVE / GPU"},{"id":"greengrass","name":"AWS IoT Greengrass","href":"https://aws.amazon.com/greengrass/","role":"Optional on-vehicle component packaging"}]'></div>
+        <svg class="pipe-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="14" y="12" width="36" height="40" rx="4" fill="#ffffff" stroke="#2B60E4" stroke-width="2"/>
+          <rect x="20" y="20" width="24" height="6" rx="2" fill="#2B60E4"/>
+          <rect x="20" y="30" width="24" height="4" rx="2" fill="#B7C8F2"/>
+          <rect x="20" y="38" width="16" height="4" rx="2" fill="#B7C8F2"/>
+          <circle cx="40" cy="40" r="3" fill="#FF9900"/>
+        </svg>
+        <div class="pipe-title">Data logger <span class="tip-hint">AWS</span></div>
+        <div class="pipe-value" id="val-logger">—</div>
+        <div class="pipe-sub" id="sub-logger">On-vehicle storage</div>
+        <div class="pipe-slot" id="slot-logger">Drop lossless or lossy here</div>
+      </div>
+      <div class="pipe-arrow" aria-hidden="true"><span>➜</span></div>
+      <div class="pipe-node drop-target has-tip" id="node-ingest" data-stage="ingest" tabindex="0">
+        <div class="aws-tip" data-title="Transfer into AWS" data-services='[{"id":"datasync","name":"AWS DataSync","href":"https://aws.amazon.com/datasync/","role":"Secure, accelerated upload from logger / station"},{"id":"directconnect","name":"AWS Direct Connect","href":"https://aws.amazon.com/directconnect/","role":"Optional dedicated booth or lab uplink"},{"id":"beamr","name":"Beamr compression","href":"","role":"Optional lossless / lossy at the upload station"}]'></div>
+        <svg class="pipe-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <rect x="10" y="18" width="44" height="28" rx="4" fill="#ffffff" stroke="#E7157B" stroke-width="2"/>
+          <path d="M18 32h28M32 22v20" stroke="#232F3E" stroke-width="2"/>
+          <circle cx="32" cy="32" r="7" fill="none" stroke="#FF9900" stroke-width="2"/>
+        </svg>
+        <div class="pipe-title">Upload station <span class="tip-hint">AWS</span></div>
+        <div class="pipe-value" id="val-ingest">—</div>
+        <div class="pipe-sub" id="sub-ingest">Ingest volume</div>
+        <div class="pipe-slot" id="slot-ingest">Drop lossless or lossy here</div>
+      </div>
+      <div class="pipe-arrow" aria-hidden="true"><span>➜</span></div>
+      <div class="pipe-node drop-target has-tip" id="node-s3" data-stage="s3" tabindex="0">
+        <div class="aws-tip" data-title="Object store + S3 actions" data-services='[{"id":"s3","name":"Amazon S3","href":"https://aws.amazon.com/s3/","role":"Landing / retained object storage"},{"id":"sqs","name":"Amazon SQS","href":"https://aws.amazon.com/sqs/","role":"S3 object-created notifications → processing queue"},{"id":"batch","name":"AWS Batch","href":"https://aws.amazon.com/batch/","role":"Optional CABR jobs on GPU workers"},{"id":"eks","name":"Amazon EKS","href":"https://aws.amazon.com/eks/","role":"Optional Kubernetes path for Beamr workers"},{"id":"beamr","name":"Beamr compression","href":"","role":"Optional lossless / lossy in the cloud path"}]'></div>
+        <svg class="pipe-svg" viewBox="0 0 64 64" aria-hidden="true">
+          <ellipse cx="32" cy="18" rx="18" ry="7" fill="#EAF3D4" stroke="#7AA116" stroke-width="2"/>
+          <path d="M14 18v14c0 4 8 7 18 7s18-3 18-7V18" fill="#ffffff" stroke="#7AA116" stroke-width="2"/>
+          <path d="M14 32v14c0 4 8 7 18 7s18-3 18-7V32" fill="#F4F9E8" stroke="#7AA116" stroke-width="2"/>
+        </svg>
+        <div class="pipe-title">S3 storage <span class="tip-hint">AWS</span></div>
+        <div class="pipe-value" id="val-s3">—</div>
+        <div class="pipe-sub" id="sub-s3">Retained object size</div>
+        <div class="pipe-slot" id="slot-s3">Drop lossless or lossy here</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid" aria-label="AWS KPI strip">
+      <div class="kpi has-tip" tabindex="0">
+        <div class="aws-tip" data-title="Observability" data-services='[{"id":"cloudwatch","name":"Amazon CloudWatch","href":"https://aws.amazon.com/cloudwatch/","role":"Throughput, job latency, and pipeline health"}]'></div>
+        <div class="svc">CloudWatch <span class="tip-hint">AWS</span></div>
+        <div class="val" id="kpi-cw">—</div>
+        <div class="sub" id="kpi-cw-sub">Upload time per vehicle / day</div>
+      </div>
+      <div class="kpi has-tip" tabindex="0">
+        <div class="aws-tip" data-title="Cost & volume analytics" data-services='[{"id":"athena","name":"Amazon Athena","href":"https://aws.amazon.com/athena/","role":"Query TB transferred, retention, and $/month"}]'></div>
+        <div class="svc">Athena <span class="tip-hint">AWS</span></div>
+        <div class="val" id="kpi-athena">—</div>
+        <div class="sub" id="kpi-athena-sub">Fleet S3 / month · storage $</div>
+      </div>
+      <div class="kpi has-tip" tabindex="0">
+        <div class="aws-tip" data-title="Accuracy validation" data-services='[{"id":"ec2","name":"Amazon EC2 G6e","href":"https://aws.amazon.com/ec2/instance-types/g6e/","role":"NVIDIA L40S — raw vs Beamr object-detector mAP"}]'></div>
+        <div class="svc">G6e · accuracy <span class="tip-hint">AWS</span></div>
+        <div class="val" id="kpi-g6e">mAP held</div>
+        <div class="sub">Object detector: raw vs Beamr (booth talking point)</div>
+      </div>
+      <div class="kpi has-tip" tabindex="0">
+        <div class="aws-tip" data-title="Booth dashboard" data-services='[{"id":"quicksight","name":"Amazon QuickSight","href":"https://aws.amazon.com/quicksight/","role":"Live Raw vs Beamr: storage, transfer, cost, accuracy"}]'></div>
+        <div class="svc">QuickSight · booth <span class="tip-hint">AWS</span></div>
+        <div class="compare" id="kpi-qs">
+          <span>Raw storage<br><b id="qs-raw">—</b></span>
+          <span>Beamr storage<br><b id="qs-beamr">—</b></span>
+          <span>Monthly $ saved<br><b id="qs-save">—</b></span>
+        </div>
+        <div class="sub">Raw vs Beamr: storage, transfer, cost</div>
+      </div>
+    </div>
+  </div>
+    </div>
+  </details>
+
+  <details class="panel" open>
+    <summary>
+      <h2>Business impact</h2>
+      <span class="panel-chevron" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></span>
+    </summary>
+    <div class="panel-body">
+  <div class="tablewrap"><table id="comparison"></table></div>
+
+  <section class="contact-card" aria-labelledby="contact-title">
+    <h3 id="contact-title">Your details</h3>
+    <div class="muted">Included when you export the scenario CSV.</div>
+    <div class="grid" id="contact-fields">
+      <div class="field">
+        <label for="company">Company name</label>
+        <input id="company" type="text" autocomplete="organization" placeholder="Acme Mobility">
+      </div>
+      <div class="field">
+        <label for="contact">Contact name</label>
+        <input id="contact" type="text" autocomplete="name" placeholder="Jane Smith">
+      </div>
+      <div class="field">
+        <label for="role">Role</label>
+        <input id="role" type="text" autocomplete="organization-title" placeholder="AV Data Lead">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="jane@acme.com">
+      </div>
+    </div>
+  </section>
+
+  <div class="buttons section-actions">
+    <button id="export">Export scenario (CSV)</button>
+    <button id="print">Print / save summary</button>
+  </div>
+    </div>
+  </details>
+  <footer>Illustrative estimates, not guaranteed benchmark results. Cloud lossy reduction is relative to original footage, not an additional reduction of lossless output. Assumes equal recording hours, constant bitrate and bandwidth, decimal storage units, and deletion of intermediate data after processing. Storage pricing is editable; compute, requests, networking, temporary storage and other AWS charges are excluded. ML accuracy must be validated on the customer's dataset. Retained storage cost is a steady-state estimate. G6e mAP is a booth talking point, not a live model run. AWS service names and icon styling are used for educational demo purposes.</footer>
+</main>
+<div id="aws-tip-float" hidden></div>
+<script>
+const $=id=>document.getElementById(id);
+const fields=[
+  ['fleet','Number of vehicles',100,1,1000000,1],
+  ['cams','Cameras per vehicle',6,1,1000,1],
+  ['rate','Average bitrate per camera (Mbps)',600,.1,100000,.1],
+  ['hours','Recording hours per day',8,.1,24,.5],
+  ['logger','Logger capacity per vehicle (TB)',4,.1,100000,.1],
+  ['upload','Upload bandwidth per vehicle (Mbps)',1000,1,1000000,1],
+  ['days','Recording days per month',20,1,31,1],
+  ['price','S3 storage ($/GB/month)',.023,0,100,.001],
+  ['lossless','Vehicle lossless reduction (%)',50,0,95,1],
+  ['lossy','Cloud lossy reduction vs. original (%)',90,0,99,1],
+  ['retention','Retention period (months)',1,1,120,1]
+];
+fields.forEach(([id,label,v,min,max,step],i)=>{
+  const d=document.createElement('div');
+  d.className='field';
+  d.innerHTML=`<label for="${id}">${label}</label><input id="${id}" type="number" value="${v}" min="${min}" max="${max}" step="${step}">`;
+  const parent=$(i<8?'inputs':'advanced');
+  if(id==='price'){
+    const wrap=document.createElement('div');
+    wrap.className='s3-with-portrait';
+    const fig=document.createElement('div');
+    fig.className='s3-portrait';
+    fig.innerHTML='<img src="s3-storage-portrait.png" alt="Portrait">';
+    wrap.append(d,fig);
+    parent.append(wrap);
+  }else parent.append(d);
+});
+const defaults=Object.fromEntries(fields.map(f=>[f[0],f[2]]));
+const n=id=>{
+  const e=$(id);
+  return Math.max(+e.min,Math.min(+e.max,e.value===''?defaults[id]:+e.value));
+};
+const fmt=(v,d=1)=>v.toLocaleString('en-US',{maximumFractionDigits:d});
+const vol=v=>v>=1e6?fmt(v/1e6,2)+' PB':v>=1000?fmt(v/1000,2)+' TB':fmt(v,2)+' GB';
+const money=v=>'$'+fmt(v,0);
+const time=v=>v>=48?fmt(v/24,1)+' days':v<1?fmt(v*60,1)+' min':fmt(v,1)+' h';
+let csv='';
+const STAGES=['logger','ingest','s3'];
+const STAGE_LABEL={logger:'Logger',ingest:'Upload',s3:'S3'};
+let stageComp={logger:null,ingest:null,s3:null};
+let dragType=null;
+
+/* Simplified AWS Architecture-style icons (category colors) */
+const AWS_ICONS={
+  s3:{bg:'#7AA116',svg:`<svg viewBox="0 0 48 48" fill="none"><path d="M10 16c0-3 6-6 14-6s14 3 14 6v4c0 3-6 6-14 6S10 23 10 20v-4z" fill="#fff" opacity=".95"/><path d="M10 22v6c0 3 6 6 14 6s14-3 14-6v-6" stroke="#fff" stroke-width="2"/><path d="M10 30v6c0 3 6 6 14 6s14-3 14-6v-6" stroke="#fff" stroke-width="2"/></svg>`},
+  sqs:{bg:'#E7157B',svg:`<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="10" width="32" height="28" rx="4" fill="#fff"/><path d="M14 18h20M14 24h16M14 30h12" stroke="#E7157B" stroke-width="3" stroke-linecap="round"/></svg>`},
+  datasync:{bg:'#E7157B',svg:`<svg viewBox="0 0 48 48" fill="none"><circle cx="16" cy="24" r="8" fill="#fff"/><circle cx="32" cy="24" r="8" fill="#fff" opacity=".9"/><path d="M20 24h8M26 20l4 4-4 4" stroke="#E7157B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+  directconnect:{bg:'#8C4FFF',svg:`<svg viewBox="0 0 48 48" fill="none"><path d="M8 30h12l4-12 4 20 4-16h8" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+  batch:{bg:'#ED7100',svg:`<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="10" width="14" height="12" rx="2" fill="#fff"/><rect x="26" y="10" width="14" height="12" rx="2" fill="#fff"/><rect x="8" y="26" width="14" height="12" rx="2" fill="#fff"/><rect x="26" y="26" width="14" height="12" rx="2" fill="#fff"/></svg>`},
+  eks:{bg:'#ED7100',svg:`<svg viewBox="0 0 48 48" fill="none"><path d="M24 8l14 8v16l-14 8-14-8V16l14-8z" fill="#fff"/><path d="M24 18v12M18 21l12 6M30 21l-12 6" stroke="#ED7100" stroke-width="2"/></svg>`},
+  ec2:{bg:'#ED7100',svg:`<svg viewBox="0 0 48 48" fill="none"><rect x="10" y="12" width="28" height="24" rx="3" fill="#fff"/><circle cx="24" cy="24" r="6" stroke="#ED7100" stroke-width="2"/><path d="M24 16v2M24 30v2M16 24h2M30 24h2" stroke="#ED7100" stroke-width="2"/></svg>`},
+  cloudwatch:{bg:'#E7157B',svg:`<svg viewBox="0 0 48 48" fill="none"><path d="M10 30c4-10 24-10 28 0" stroke="#fff" stroke-width="3"/><circle cx="18" cy="22" r="3" fill="#fff"/><circle cx="28" cy="18" r="3" fill="#fff"/><circle cx="36" cy="24" r="3" fill="#fff"/></svg>`},
+  athena:{bg:'#8C4FFF',svg:`<svg viewBox="0 0 48 48" fill="none"><ellipse cx="24" cy="14" rx="12" ry="5" fill="#fff"/><path d="M12 14v8c0 3 5 5 12 5s12-2 12-5v-8" fill="#fff" opacity=".9"/><path d="M12 24v8c0 3 5 5 12 5s12-2 12-5v-8" stroke="#fff" stroke-width="2"/></svg>`},
+  quicksight:{bg:'#8C4FFF',svg:`<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="10" width="32" height="28" rx="3" fill="#fff"/><path d="M14 30l6-8 5 5 7-10" stroke="#8C4FFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+  greengrass:{bg:'#7AA116',svg:`<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="14" fill="#fff"/><path d="M24 14v10l7 7" stroke="#7AA116" stroke-width="3" stroke-linecap="round"/></svg>`},
+  beamr:{bg:'#2B60E4',svg:`<svg viewBox="0 0 48 48" fill="none"><rect x="10" y="10" width="28" height="28" rx="6" fill="#fff"/><path d="M18 30h6v6M30 18h-6v-6M28 18l6-6M20 30l-6 6" stroke="#2B60E4" stroke-width="2.5" stroke-linecap="round"/></svg>`}
+};
+const AWS_MARK=`<svg class="aws-mark" viewBox="0 0 60 36" aria-hidden="true"><text x="0" y="18" font-family="Arial Black,Arial,sans-serif" font-size="16" font-weight="900" fill="#fff">aws</text><path d="M8 24c8 6 28 6 40-2" fill="none" stroke="#FF9900" stroke-width="3" stroke-linecap="round"/><path d="M42 20l6 2-4 5" fill="none" stroke="#FF9900" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const factorOf=(type,l,y)=>type==='lossy'?(1-y):(type==='lossless'?(1-l):1);
+const hasType=t=>STAGES.some(s=>stageComp[s]===t);
+const anyComp=()=>STAGES.some(s=>stageComp[s]);
+const pathSummary=()=>STAGES.map(s=>`${STAGE_LABEL[s]}: ${stageComp[s]||'none'}`).join(' · ');
+
+function renderSlot(stage,l,y){
+  const type=stageComp[stage];
+  const slot=$('slot-'+stage);
+  const clear=`<button type="button" class="slot-clear" data-stage="${stage}" data-clear="1" aria-label="Remove compression">×</button>`;
+  if(type==='lossless'){
+    slot.innerHTML=`<span class="tag tag-lossless">Lossless · −${l}%</span><button type="button" class="slot-switch" data-stage="${stage}" data-switch="lossy">Switch to lossy</button>${clear}`;
+  }else if(type==='lossy'){
+    slot.innerHTML=`<span class="tag tag-lossy">Lossy · −${y}%</span><button type="button" class="slot-switch" data-stage="${stage}" data-switch="lossless">Switch to lossless</button>${clear}`;
+  }else{
+    slot.innerHTML='Drop lossless or lossy here';
+  }
+}
+
+function syncChips(){
+  const l=n('lossless'),y=n('lossy');
+  $('chip-lossless-label').textContent=`${l}% smaller`;
+  $('chip-lossy-label').textContent=`${y}% smaller`;
+  $('chip-lossless').classList.toggle('selected',hasType('lossless'));
+  $('chip-lossy').classList.toggle('selected',hasType('lossy'));
+  $('chip-lossless').draggable=true;
+  $('chip-lossy').draggable=true;
+  STAGES.forEach(stage=>{
+    const node=$('node-'+stage);
+    node.classList.toggle('active-lossless',stageComp[stage]==='lossless');
+    node.classList.toggle('active-lossy',stageComp[stage]==='lossy');
+    renderSlot(stage,l,y);
+  });
+}
+
+function calc(){
+  const fleet=n('fleet'),hours=n('hours');
+  const raw=n('cams')*n('rate')*3600*hours/8000;
+  const monthly=raw*fleet*n('days');
+  const duration=n('logger')*1000/(raw/hours);
+  const upload=raw*8000/n('upload')/3600;
+  const l=n('lossless')/100;
+  const y=Math.max(l,n('lossy')/100);
+  const ret=n('retention'),price=n('price');
+
+  const rows=[
+    ['Baseline','Raw → S3',1,1,'#8FA0B8'],
+    ['Beamr lossless','Lossless at data logger',1-l,1-l,'#2B60E4'],
+    ['Beamr lossy / S3 optimized','Lossy at data logger',1-y,1-y,'#143A9B']
+  ].map(([name,sub,edge,final,color])=>({
+    name,sub,edge,final,color,
+    local:raw*edge,stored:raw*final,
+    collect:duration/edge,upload:upload*edge,
+    month:monthly*final,retained:monthly*final*ret,cost:monthly*final*ret*price
+  }));
+  const [a]=rows;
+
+  const fLogger=factorOf(stageComp.logger,l,y);
+  const fIngest=factorOf(stageComp.ingest,l,y);
+  const fS3=factorOf(stageComp.s3,l,y);
+  const volLogger=raw*fLogger;
+  const volIngest=volLogger*fIngest;
+  const volS3=volIngest*fS3;
+  const transferFactor=fLogger*fIngest;
+  const storeFactor=transferFactor*fS3;
+  const uploadTime=upload*transferFactor;
+  const monthPath=monthly*storeFactor;
+  const costPath=monthPath*ret*price;
+  const active=anyComp();
+
+  $('val-vehicle').textContent=vol(raw);
+  $('val-logger').textContent=vol(volLogger);
+  $('val-ingest').textContent=vol(volIngest);
+  $('val-s3').textContent=vol(volS3);
+
+  $('sub-logger').textContent=stageComp.logger==='lossy'
+    ?`Lossy · ${fmt(y*100,0)}% reduction`
+    :(stageComp.logger==='lossless'?`Lossless · ${fmt(l*100,0)}% reduction`:'On-vehicle storage');
+  $('sub-ingest').textContent=stageComp.ingest
+    ?(stageComp.ingest==='lossy'?`Lossy · ${fmt(y*100,0)}% reduction`:`Lossless · ${fmt(l*100,0)}% reduction`)
+    :(transferFactor<1?'Compressed upload':'Full-rate ingest');
+  $('sub-s3').textContent=stageComp.s3
+    ?(stageComp.s3==='lossy'?'Optimized retained size':'Lossless retained size')
+    :(storeFactor<1?'Compressed retained size':'Unoptimized retained size');
+
+  $('kpi-cw').textContent=time(uploadTime);
+  $('kpi-cw-sub').textContent=transferFactor<1
+    ?`vs baseline ${time(upload)} · ${fmt((1-transferFactor)*100,0)}% faster transfer`
+    :'Upload time per vehicle / day';
+  $('kpi-athena').textContent=`${vol(monthPath)} · ${money(costPath)}`;
+  $('kpi-athena-sub').textContent=active
+    ?`Saves ${money(a.cost-costPath)} / mo vs raw`
+    :'Fleet S3 / month · storage $';
+  $('kpi-g6e').textContent=active?'mAP held vs raw':'mAP check ready';
+  $('qs-raw').textContent=vol(a.month);
+  $('qs-beamr').textContent=vol(monthPath);
+  $('qs-save').textContent=money(a.cost-costPath);
+
+  syncChips();
+
+  const metrics=[
+    ['Logger recording capacity',r=>time(r.collect)],
+    ['Daily data per vehicle',r=>vol(r.local)],
+    ['Daily upload per vehicle',r=>time(r.upload)],
+    ['Fleet upload / month',r=>vol(monthly*r.edge)],
+    ['New S3 data / month',r=>vol(r.month)],
+    ['Retained S3 data',r=>vol(r.retained)],
+    ['Monthly S3 cost',r=>money(r.cost)],
+    ['Monthly S3 savings',r=>money(a.cost-r.cost)],
+    ['Annualized S3 savings',r=>money((a.cost-r.cost)*12)]
+  ];
+  const streamAnswers=['NO','NO','YES'];
+  const streamRow='<tr><td>Realtime streaming</td>'+streamAnswers.map(v=>`<td><span class="${v==='YES'?'stream-yes':'stream-no'}">${v}</span></td>`).join('')+'</tr>';
+  $('comparison').innerHTML='<colgroup><col class="metric">'+rows.map(()=>'<col class="scenario">').join('')+'</colgroup><thead><tr><th>Metric</th>'+rows.map(r=>`<th style="color:${r.color}">${r.name}</th>`).join('')+'</tr></thead><tbody>'+metrics.map(([k,f])=>`<tr><td>${k}</td>${rows.map(r=>`<td>${f(r)}</td>`).join('')}</tr>`).join('')+streamRow+'</tbody>';
+
+  const contactRows=[
+    ['Company name',$('company').value.trim()],
+    ['Contact name',$('contact').value.trim()],
+    ['Role',$('role').value.trim()],
+    ['Email',$('email').value.trim()]
+  ];
+  csv=[
+    ['Metric',...rows.map(r=>r.name)],
+    ...metrics.map(([k,f])=>[k,...rows.map(f)]),
+    ['Realtime streaming','NO','NO','YES'],
+    [],
+    ['Assumption','Value'],
+    ...fields.map(f=>[f[1],n(f[0])]),
+    [],
+    ['Contact field','Value'],
+    ...contactRows,
+    [],
+    ['Compression path',pathSummary()],
+    ['Interactive S3 / month',vol(monthPath)],
+    ['Interactive S3 cost / month',money(costPath)]
+  ].map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+}
+
+function setStageComp(stage,type){
+  if(!STAGES.includes(stage)) return;
+  stageComp[stage]=(type==='lossless'||type==='lossy')?type:null;
+  calc();
+}
+function clearType(type){
+  STAGES.forEach(s=>{if(stageComp[s]===type) stageComp[s]=null});
+  calc();
+}
+function clearAllComp(){
+  stageComp={logger:null,ingest:null,s3:null};
+  calc();
+}
+
+document.querySelectorAll('.chip').forEach(chip=>{
+  chip.addEventListener('dragstart',e=>{
+    dragType=chip.dataset.comp;
+    chip.classList.add('dragging');
+    e.dataTransfer.setData('text/plain',dragType);
+    e.dataTransfer.effectAllowed='move';
+  });
+  chip.addEventListener('dragend',()=>{
+    chip.classList.remove('dragging');
+    dragType=null;
+    document.querySelectorAll('.pipe-node').forEach(n=>n.classList.remove('drag-over'));
+  });
+  chip.addEventListener('click',e=>{
+    if(e.target.closest('[data-remove]')) return;
+    const type=chip.dataset.comp;
+    setStageComp('logger',stageComp.logger===type?null:type);
+  });
+  chip.addEventListener('keydown',e=>{
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();chip.click()}
+  });
+});
+
+document.querySelectorAll('.drop-target').forEach(node=>{
+  const stage=node.dataset.stage;
+  node.addEventListener('dragover',e=>{
+    if(dragType!=='lossless' && dragType!=='lossy') return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect='move';
+    node.classList.add('drag-over');
+  });
+  node.addEventListener('dragleave',()=>node.classList.remove('drag-over'));
+  node.addEventListener('drop',e=>{
+    e.preventDefault();
+    node.classList.remove('drag-over');
+    const type=e.dataTransfer.getData('text/plain')||dragType;
+    if(type==='lossless'||type==='lossy') setStageComp(stage,type);
+  });
+});
+document.querySelectorAll('.pipe-slot').forEach(slot=>{
+  slot.addEventListener('click',e=>{
+    const clearBtn=e.target.closest('[data-clear]');
+    if(clearBtn){
+      setStageComp(clearBtn.dataset.stage||slot.id.replace('slot-',''),null);
+      return;
+    }
+    const btn=e.target.closest('[data-switch]');
+    if(!btn) return;
+    setStageComp(btn.dataset.stage||slot.id.replace('slot-',''),btn.dataset.switch);
+  });
+});
+document.querySelectorAll('[data-remove]').forEach(btn=>{
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    clearType(btn.dataset.remove);
+  });
+});
+
+function apply(o){
+  Object.entries({...defaults,...o}).forEach(([k,v])=>$(k).value=v);
+  calc();
+}
+document.querySelectorAll('#inputs input, #advanced input').forEach(e=>{
+  e.addEventListener('input',calc);
+  e.addEventListener('change',()=>{
+    e.value=n(e.id);
+    if(e.id==='lossless'||e.id==='lossy') $('lossy').value=Math.max(n('lossless'),n('lossy'));
+    calc();
+  });
+});
+['company','contact','role','email'].forEach(id=>{
+  $(id).addEventListener('input',calc);
+  $(id).addEventListener('change',calc);
+});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>apply({
+  vehicle:{fleet:1,cams:6,hours:4,logger:2},
+  test:{fleet:10,cams:6,hours:4,logger:2},
+  large:{fleet:1000,cams:12,hours:12,logger:8}
+}[b.dataset.preset]));
+$('reset').onclick=()=>{clearAllComp();apply({})};
+$('export').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='beamr-aws-savings.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+$('print').onclick=()=>window.print();
+
+/* AWS hover tip portal */
+(() => {
+  const float=$('aws-tip-float');
+  let active=null,hideTimer=null;
+  const clearHide=()=>{if(hideTimer){clearTimeout(hideTimer);hideTimer=null}};
+  const renderTip=el=>{
+    const src=el.querySelector('.aws-tip');
+    if(!src) return;
+    const title=src.dataset.title||'AWS services';
+    let services=[];
+    try{services=JSON.parse(src.dataset.services||'[]')}catch(e){services=[]}
+    const rows=services.map(s=>{
+      const ico=AWS_ICONS[s.id]||AWS_ICONS.s3;
+      const name=s.href
+        ?`<a class="svc-name" href="${s.href}" target="_blank" rel="noopener">${s.name}</a>`
+        :`<span class="svc-name">${s.name}</span>`;
+      return `<div class="svc-row"><div class="svc-ico" style="background:${ico.bg}">${ico.svg}</div><div>${name}<span class="svc-role">${s.role||''}</span></div></div>`;
+    }).join('');
+    float.innerHTML=`<div class="tip-head">${AWS_MARK}<div><div class="tip-kicker">AWS services</div><p class="tip-title">${title}</p></div></div><div class="tip-body">${rows}</div>`;
+  };
+  const place=el=>{
+    const r=el.getBoundingClientRect();
+    const tipW=float.offsetWidth||320;
+    const tipH=float.offsetHeight||160;
+    let left=r.left+r.width/2-tipW/2;
+    left=Math.max(8,Math.min(left,window.innerWidth-tipW-8));
+    let top=r.bottom+10;
+    if(top+tipH>window.innerHeight-8 && r.top-tipH-10>8) top=r.top-tipH-10;
+    float.style.left=left+'px';
+    float.style.top=top+'px';
+  };
+  const show=el=>{
+    clearHide();
+    if(active && active!==el) active.classList.remove('tip-active');
+    active=el;
+    el.classList.add('tip-active');
+    renderTip(el);
+    float.hidden=false;
+    float.classList.add('is-open');
+    place(el);
+  };
+  const hide=()=>{
+    clearHide();
+    hideTimer=setTimeout(()=>{
+      float.classList.remove('is-open');
+      float.hidden=true;
+      if(active) active.classList.remove('tip-active');
+      active=null;
+    },140);
+  };
+  document.querySelectorAll('.has-tip').forEach(el=>{
+    el.addEventListener('mouseenter',()=>show(el));
+    el.addEventListener('mouseleave',hide);
+    el.addEventListener('focus',()=>show(el));
+    el.addEventListener('blur',hide);
+    el.addEventListener('click',e=>{
+      if(e.target.closest('a,button,.chip-remove,.slot-switch,.slot-clear')) return;
+      if(active===el && float.classList.contains('is-open')) hide();
+      else show(el);
+    });
+  });
+  float.addEventListener('mouseenter',clearHide);
+  float.addEventListener('mouseleave',hide);
+  window.addEventListener('scroll',()=>{if(active) place(active)},true);
+  window.addEventListener('resize',()=>{if(active) place(active)});
+})();
+
+calc();
+</script>
+</html>
